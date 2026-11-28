@@ -97,6 +97,7 @@ export function advanceMap(
     working = {
       ...working,
       unlockedRooms: [...working.unlockedRooms, def.id],
+      unlockedAt: { ...working.unlockedAt, [def.id]: today },
       map: [...working.map, { id: def.id, x: pos.x, y: pos.y }],
     };
     newlyUnlocked.push(def);

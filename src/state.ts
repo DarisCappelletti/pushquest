@@ -14,6 +14,7 @@ export interface QuestState {
   languages: string[];
   languagesUpdatedAt: string | null;
   unlockedRooms: string[];
+  unlockedAt?: Record<string, string>;
   map: RoomRecord[];
 }
 

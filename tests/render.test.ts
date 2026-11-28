@@ -24,9 +24,9 @@ const simpleMap = [
 describe("renderMapSvg", () => {
   it("renders a fixed-size viewBox no matter how many rooms exist", () => {
     const svg = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
-    expect(svg).toContain('viewBox="0 0 640 320"');
+    expect(svg).toContain('viewBox="0 0 640 400"');
     const big = renderMapSvg(state(CATALOG.map((r) => r.id), CATALOG.map((r, i) => ({ id: r.id, x: i * 40, y: 0 }))), defs, 0, "2026-11-28");
-    expect(big).toContain('viewBox="0 0 640 320"');
+    expect(big).toContain('viewBox="0 0 640 400"');
   });
 
   it("draws unlocked rooms, locks the frontier, fogs the rest", () => {
@@ -88,6 +88,32 @@ describe("renderMapSvg", () => {
     const ingressoGroup = svg.split('<g id="room-').find((g) => g.startsWith("ingresso")) ?? "";
     expect(tesoroGroup).toContain('id="player"');
     expect(ingressoGroup).not.toContain('id="player"');
+  });
+
+  it("shows trophies for the records already achieved", () => {
+    const svg = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
+    expect(svg).toContain("Trofei");
+    expect(svg).toContain("🔥 3");
+    expect(svg).toContain("👑 120");
+    expect(svg).toContain("💎 1");
+  });
+
+  it("shows the next door waiting to be opened", () => {
+    const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
+    expect(svg).toContain("Prossima porta");
+    expect(svg).toContain("Stanza della fiamma");
+    expect(svg).toContain("streak 3 → 30");
+  });
+
+  it("lists the recently opened rooms with relative dates", () => {
+    const s = state(["ingresso", "tesoro"], simpleMap);
+    const dated: QuestState = { ...s, unlockedAt: { ingresso: "2026-11-20", tesoro: "2026-11-28" } };
+    const svg = renderMapSvg(dated, defs, 0, "2026-11-28");
+    expect(svg).toContain("Ultime aperture");
+    expect(svg).toContain("oggi · Stanza del tesoro");
+    expect(svg).toContain("8 giorni fa · Ingresso");
+    const plain = renderMapSvg(s, defs, 0, "2026-11-28");
+    expect(plain).not.toContain("Ultime aperture");
   });
 
   it("renders the backpack with items grouped by kind", () => {

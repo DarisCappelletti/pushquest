@@ -48,6 +48,15 @@ describe("advanceMap", () => {
     expect(state.unlockedRooms).not.toContain("fiamma");
   });
 
+  it("stamps the unlock date for each newly opened room and keeps old dates", () => {
+    const first = advanceMap(undefined, veteran, "2026-11-28");
+    expect(first.state.unlockedAt?.["ingresso"]).toBe("2026-11-28");
+    expect(first.state.unlockedAt?.["cripta"]).toBe("2026-11-28");
+    const second = advanceMap(first.state, veteran, "2026-11-29");
+    expect(second.state.unlockedAt?.["ingresso"]).toBe("2026-11-28");
+    expect(second.newlyUnlocked).toEqual([]);
+  });
+
   it("is deterministic for the same state and metrics", () => {
     const a = advanceMap(undefined, veteran, "2026-11-28");
     const b = advanceMap(undefined, veteran, "2026-11-28");

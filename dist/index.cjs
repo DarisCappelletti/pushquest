@@ -7808,6 +7808,7 @@ function advanceMap(state, metrics, today) {
     working = {
       ...working,
       unlockedRooms: [...working.unlockedRooms, def.id],
+      unlockedAt: { ...working.unlockedAt, [def.id]: today },
       map: [...working.map, { id: def.id, x: pos.x, y: pos.y }]
     };
     newlyUnlocked.push(def);
@@ -7824,7 +7825,10 @@ function advanceMap(state, metrics, today) {
 
 // src/render.ts
 var VIEW_W = 640;
-var VIEW_H = 320;
+var VIEW_H = 400;
+var MAP_H = 320;
+var STRIP_Y = 330;
+var STRIP_W = 204;
 var CELL2 = 40;
 var ROOM = 28;
 var DIM_AFTER_DAYS = 5;
@@ -7859,6 +7863,18 @@ function nextTargets(defs, state) {
     next: next[k] ?? forecastThreshold(k, Math.max(knownMax[k] ?? 0, current[k]))
   }));
 }
+function nextDoor(defs, state) {
+  const current = {
+    totalContributions: state.totalContributions,
+    peakStreak: state.peakStreak,
+    languages: state.languages.length
+  };
+  for (const def of defs.values()) {
+    if (state.unlockedRooms.includes(def.id)) continue;
+    return { def, current: current[def.milestone.kind], next: def.milestone.threshold };
+  }
+  return void 0;
+}
 function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) {
   const lastId = state.unlockedRooms.at(-1);
   const last = state.map.find((r) => r.id === lastId) ?? state.map[0] ?? { x: 0, y: 0 };
@@ -7869,13 +7885,13 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
   const fog = [];
   const unlockedIds = new Set(state.unlockedRooms);
   const inView = state.map.filter(
-    (r) => Math.abs(r.x - camX) <= VIEW_W / 2 && Math.abs(r.y - camY) <= VIEW_H / 2
+    (r) => Math.abs(r.x - camX) <= VIEW_W / 2 && Math.abs(r.y - camY) <= MAP_H / 2
   );
   for (const room of inView) {
     if (!unlockedIds.has(room.id)) continue;
     const def = defs.get(room.id);
     const sx = VIEW_W / 2 + (room.x - camX) - ROOM / 2;
-    const sy = VIEW_H / 2 + (room.y - camY) - ROOM / 2;
+    const sy = MAP_H / 2 + (room.y - camY) - ROOM / 2;
     const isNew = room.id === lastId;
     rooms.push(
       `<g id="room-${esc(room.id)}"${isNew ? ' data-new="true"' : ""} transform="translate(${sx},${sy})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/><circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` + spriteRects(def?.sprite ?? "chest", 6, 6) + (isNew ? `<g id="player">${playerRects(10, 15)}<text x="14" y="37" text-anchor="middle" font-size="8" fill="${PLAYER_COLOR}">tu</text></g><rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>` : "") + `</g>`
@@ -7892,20 +7908,20 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
   }
   for (const key of frontier) {
     const [gx, gy] = key.split(",").map(Number);
-    if (Math.abs(gx - camX) > VIEW_W / 2 || Math.abs(gy - camY) > VIEW_H / 2) continue;
+    if (Math.abs(gx - camX) > VIEW_W / 2 || Math.abs(gy - camY) > MAP_H / 2) continue;
     const sx = VIEW_W / 2 + (gx - camX) - ROOM / 2;
-    const sy = VIEW_H / 2 + (gy - camY) - ROOM / 2;
+    const sy = MAP_H / 2 + (gy - camY) - ROOM / 2;
     locked.push(
       `<g id="locked-room" transform="translate(${sx},${sy})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.lock}" stroke-width="1.5" stroke-dasharray="4 3"/>` + spriteRects("key", 8, 8, palette.lock) + `</g>`
     );
   }
   const step = CELL2;
   for (let gx = camX - VIEW_W / 2 - step; gx <= camX + VIEW_W / 2 + step; gx += step) {
-    for (let gy = camY - VIEW_H / 2 - step; gy <= camY + VIEW_H / 2 + step; gy += step) {
+    for (let gy = camY - MAP_H / 2 - step; gy <= camY + MAP_H / 2 + step; gy += step) {
       const key = `${gx},${gy}`;
       if (taken.has(key)) continue;
       const cx = VIEW_W / 2 + (gx - camX);
-      const cy = VIEW_H / 2 + (gy - camY);
+      const cy = MAP_H / 2 + (gy - camY);
       fog.push(
         `<g id="fog" transform="translate(${cx - ROOM / 2},${cy - ROOM / 2})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.fog}"/><rect x="4" y="8" width="8" height="8" fill="${palette.fog}"/><rect x="16" y="16" width="6" height="6" fill="${palette.fog}"/><text x="${ROOM / 2}" y="${ROOM / 2 + 4}" text-anchor="middle" font-size="11" fill="${palette.wall}">?</text></g>`
       );
@@ -7953,9 +7969,25 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
   }
   const bagH = bag.length > 0 ? 30 + bag.length * 18 : 0;
   const bagPanel = bag.length > 0 ? `<g data-bag="true"><rect x="${VIEW_W - 8 - bagW}" y="8" width="${bagW}" height="${bagH}" rx="6" fill="#141021" opacity="0.85"/><text x="${VIEW_W - 8 - bagW / 2}" y="24" text-anchor="middle" font-family="monospace" font-size="11" fill="${palette.accent}">Zaino</text>` + bagRows.join("") + `</g>` : "";
+  const stripPanel = (x, title, lines) => `<g data-strip="true"><rect x="${x}" y="${STRIP_Y}" width="${STRIP_W}" height="64" rx="6" fill="#141021" opacity="0.85"/><text x="${x + 8}" y="${STRIP_Y + 14}" font-family="monospace" font-size="10" fill="${palette.accent}">${esc(title)}</text>` + lines.map(
+    (line, i) => `<text x="${x + 8}" y="${STRIP_Y + 28 + i * 13}" font-family="monospace" font-size="9" fill="${palette.lock}">${esc(line)}</text>`
+  ).join("") + `</g>`;
+  const trophyLines = [
+    `\u{1F525} ${state.peakStreak} giorni`,
+    `\u{1F451} ${state.totalContributions} contributi`,
+    `\u{1F48E} ${state.languages.length} linguaggi`
+  ];
+  const opened = state.unlockedRooms.filter((id) => state.unlockedAt?.[id] !== void 0).slice(-3).reverse().map((id) => {
+    const days = diffDays(today, state.unlockedAt[id]);
+    const rel = days <= 0 ? "oggi" : days === 1 ? "ieri" : `${days} giorni fa`;
+    return `${rel} \xB7 ${defs.get(id)?.title ?? id}`;
+  });
+  const door = nextDoor(defs, state);
+  const doorLines = door ? [door.def.title, `${KIND_LABEL[door.def.milestone.kind]} ${door.current} \u2192 ${door.next}`] : [];
+  const strip = stripPanel(8, "\u{1F3C6} Trofei", trophyLines) + (opened.length > 0 ? stripPanel(220, "\u{1F4DC} Ultime aperture", opened) : "") + stripPanel(432, "\u23F3 Prossima porta", doorLines);
   const body = fog.join("") + locked.join("") + rooms.join("");
   const scene = dim ? `<g data-dim="true">${body}<rect x="0" y="0" width="${VIEW_W}" height="${VIEW_H}" fill="${palette.dim}" opacity="0.55"/></g>` : body;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges"><style>@keyframes pqPulse{0%,100%{opacity:1}50%{opacity:0.35}}</style><rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` + scene + panel + bagPanel + `<text x="${VIEW_W - 12}" y="${VIEW_H - 12}" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text><text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(torch)}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges"><style>@keyframes pqPulse{0%,100%{opacity:1}50%{opacity:0.35}}</style><rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` + scene + panel + bagPanel + strip + `<text x="${VIEW_W - 12}" y="318" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text><text x="12" y="318" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(torch)}</text></svg>`;
 }
 function svgContentHash(svg) {
   let h = 2166136261;
