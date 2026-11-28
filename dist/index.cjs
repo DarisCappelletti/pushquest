@@ -7840,7 +7840,7 @@ function nextTargets(defs, state) {
   return Object.keys(KIND_LABEL).map((k) => ({
     kind: k,
     current: current[k],
-    next: next[k] ?? forecastThreshold(k, knownMax[k] ?? 0)
+    next: next[k] ?? forecastThreshold(k, Math.max(knownMax[k] ?? 0, current[k]))
   }));
 }
 function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) {

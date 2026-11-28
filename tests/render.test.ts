@@ -73,6 +73,11 @@ describe("renderMapSvg", () => {
     expect(svg).toMatch(/contributi 5000\/[0-9]+/);
     expect(svg).toMatch(/streak 300\/[0-9]+/);
     expect(svg).toContain("linguaggi 1/5");
+
+    const totalNext = Number(/contributi 5000\/(\d+)/.exec(svg)?.[1]);
+    expect(totalNext).toBeGreaterThan(5000);
+    const streakNext = Number(/streak 300\/(\d+)/.exec(svg)?.[1]);
+    expect(streakNext).toBeGreaterThan(300);
   });
 
   it("renders the backpack with items grouped by kind", () => {

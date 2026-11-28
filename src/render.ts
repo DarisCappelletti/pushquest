@@ -40,7 +40,7 @@ function nextTargets(defs: Map<string, RoomDef>, state: QuestState): { kind: Mil
   return (Object.keys(KIND_LABEL) as Milestone["kind"][]).map((k) => ({
     kind: k,
     current: current[k],
-    next: next[k] ?? forecastThreshold(k, knownMax[k] ?? 0),
+    next: next[k] ?? forecastThreshold(k, Math.max(knownMax[k] ?? 0, current[k])),
   }));
 }
 
