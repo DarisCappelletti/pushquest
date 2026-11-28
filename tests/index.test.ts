@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/index.js";
+import { proceduralRooms, roomSeed } from "../src/generate.js";
 
 const DAY = (date: string, count: number) => ({ date, contributionCount: count });
 
@@ -83,6 +84,37 @@ describe("run", () => {
     const readme = readFileSync(join(dir, "README.md"), "utf8");
     expect(readme).toContain("pushquest:start");
     expect(readme).toContain("pushquest.svg");
+  });
+
+  it("knows the title of procedural rooms unlocked past skipped ones", async () => {
+    const dir = workspace();
+    const seed = roomSeed({ version: 1, startedAt: "2026-11-27", totalContributions: 0, peakStreak: 0, languages: [], languagesUpdatedAt: null, unlockedRooms: [], map: [] });
+    const rooms = proceduralRooms(5, seed);
+    const metrics = { totalContributions: 100000, peakStreak: 1000, languageCount: 8 };
+    const unlocked = ["ingresso", ...rooms.filter((r) => r.milestone.kind !== "languages").map((r) => r.id)];
+    const xs = [0, 40, 80, 120, 160];
+    writeFileSync(
+      join(dir, "pushquest-state.json"),
+      JSON.stringify({
+        version: 1,
+        startedAt: "2026-11-27",
+        totalContributions: 100000,
+        peakStreak: 1000,
+        languages: ["TypeScript", "Rust", "Go", "Python", "C", "Shell", "Java", "Kotlin"],
+        languagesUpdatedAt: "2026-11-27",
+        unlockedRooms: unlocked,
+        map: unlocked.map((id, i) => ({ id, x: xs[i], y: 0 })),
+      }),
+    );
+    const { get } = fakeFetchFactory([{ date: "2026-11-28", contributionCount: 50 }], ["TypeScript", "Rust"]);
+    await run(envFor(dir), get);
+    const readme = readFileSync(join(dir, "README.md"), "utf8");
+    const svg = readFileSync(join(dir, "pushquest.svg"), "utf8");
+    const lastTitle = unlocked.at(-1);
+    const lastDef = rooms.find((r) => r.id === lastTitle)!;
+    expect(lastDef.milestone.kind).not.toBe("languages");
+    expect(readme).not.toContain("ultima camera: Pushquest");
+    expect(svg).toContain(`ultima camera: ${lastDef.title}`);
   });
 
   it("honors config-path with hyphen and a palette override", async () => {

@@ -98,8 +98,10 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
   const state = update.state;
 
   const defs = new Map(CATALOG.map((r) => [r.id, r]));
-  const procIds = state.map.filter((r) => !defs.has(r.id)).map((r) => r.id);
-  for (const def of proceduralRooms(procIds.length, roomSeed(state))) {
+  const maxProcIndex = state.map
+    .filter((r) => !defs.has(r.id))
+    .reduce((max, r) => Math.max(max, Number(r.id.split("-").at(-1)) || 0), -1);
+  for (const def of proceduralRooms(maxProcIndex + 1, roomSeed(state))) {
     if (!defs.has(def.id)) defs.set(def.id, def);
   }
 
