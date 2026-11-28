@@ -25,8 +25,9 @@ describe("advanceMap", () => {
       "tesoro",
       "fiamma",
       "cinque-elementi",
+      "cripta",
     ]);
-    expect(state.unlockedRooms).toEqual(["ingresso", "tesoro", "fiamma", "cinque-elementi"]);
+    expect(state.unlockedRooms).toEqual(["ingresso", "tesoro", "fiamma", "cinque-elementi", "cripta"]);
     expect(state.totalContributions).toBe(750);
     expect(state.peakStreak).toBe(40);
     expect(state.startedAt).toBe("2026-11-28");
@@ -38,6 +39,13 @@ describe("advanceMap", () => {
     expect(cells.size).toBe(state.map.length);
     const first = state.map[0];
     expect(state.map.slice(1).some((r) => Math.abs(r.x - first.x) + Math.abs(r.y - first.y) === 40)).toBe(true);
+  });
+
+  it("unlocks a surpassed room even when an earlier milestone is still unmet", () => {
+    const { state, newlyUnlocked } = advanceMap(undefined, { totalContributions: 750, peakStreak: 0, languageCount: 0 }, "2026-11-28");
+    expect(newlyUnlocked.map((r) => r.id)).toEqual(["ingresso", "tesoro", "cripta"]);
+    expect(state.unlockedRooms).toContain("cripta");
+    expect(state.unlockedRooms).not.toContain("fiamma");
   });
 
   it("is deterministic for the same state and metrics", () => {

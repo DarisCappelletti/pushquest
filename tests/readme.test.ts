@@ -19,6 +19,14 @@ describe("updateReadme", () => {
     expect(out.match(/pushquest:start/g)).toHaveLength(1);
   });
 
+  it("inserts after the last heading when position is top", () => {
+    const readme = "# Titolo\n\ntesto sotto\n";
+    const out = updateReadme(readme, "BLOCCO", "top");
+    expect(out.indexOf("BLOCCO")).toBeGreaterThan(0);
+    expect(out.indexOf("BLOCCO")).toBeLessThan(out.indexOf("testo sotto"));
+    expect(out.startsWith("# Titolo")).toBe(true);
+  });
+
   it("is idempotent for the same block", () => {
     const block = renderBlock("pushquest.svg?v=abc", "map 34%");
     const once = updateReadme("# Ciao\n", block);

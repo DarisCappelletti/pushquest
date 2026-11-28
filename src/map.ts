@@ -92,7 +92,7 @@ export function advanceMap(
   const newlyUnlocked: RoomDef[] = [];
   for (const def of candidates) {
     if (working.unlockedRooms.includes(def.id)) continue;
-    if (!firstUnlocked(def, metrics)) break;
+    if (!firstUnlocked(def, metrics)) continue;
     const pos = placeNext(working);
     working = {
       ...working,

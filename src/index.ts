@@ -42,10 +42,9 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
   } catch (err) {
     console.error(`pushquest: cannot sync from origin, using local tree: ${err instanceof Error ? err.message : err}`);
   }
-  const cfg = loadConfig(
-    env.INPUT_CONFIG_PATH ?? join(workspace, "pushquest.yml"),
-    inputsFromEnv(env),
-  );
+  const inputs = inputsFromEnv(env);
+  const configPath = inputs["config-path"] ?? env.INPUT_CONFIG_PATH ?? join(workspace, "pushquest.yml");
+  const cfg = loadConfig(configPath, inputs);
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
@@ -116,7 +115,7 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
   const label = defs.get(state.unlockedRooms.at(-1) ?? "")?.title ?? "Pushquest";
   const block = renderBlock(`pushquest.svg?v=${hash}`, `Pushquest — ultima camera: ${label}`);
 
-  const newReadme = updateReadme(oldReadme, block);
+  const newReadme = updateReadme(oldReadme, block, cfg.blockPosition);
 
   const changed: string[] = [];
   if (newReadme !== oldReadme) {

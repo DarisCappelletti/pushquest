@@ -85,6 +85,18 @@ describe("run", () => {
     expect(readme).toContain("pushquest.svg");
   });
 
+  it("honors config-path with hyphen and a palette override", async () => {
+    const dir = workspace();
+    writeFileSync(
+      join(dir, "custom.yml"),
+      "palette:\n  background: \"#123456\"\n",
+    );
+    const { get } = fakeFetchFactory([{ date: "2026-11-28", contributionCount: 5 }], ["TypeScript"]);
+    await run({ ...envFor(dir), "INPUT_CONFIG-PATH": join(dir, "custom.yml") }, get);
+    const svg = readFileSync(join(dir, "pushquest.svg"), "utf8");
+    expect(svg).toContain("#123456");
+  });
+
   it("is idempotent: a second run with the same data writes nothing", async () => {
     const dir = workspace();
     const { get } = fakeFetchFactory([{ date: "2026-11-28", contributionCount: 5 }], ["TypeScript"]);

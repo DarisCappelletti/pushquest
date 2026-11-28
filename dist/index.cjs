@@ -7592,7 +7592,7 @@ function buildQuery2(login) {
     }
   }
 }`,
-    variables: { login, max: String(MAX_REPOS) }
+    variables: { login, max: MAX_REPOS }
   };
 }
 async function fetchLanguages(token, login, state, today, get = fetch) {
@@ -7765,7 +7765,7 @@ function advanceMap(state, metrics, today) {
   const newlyUnlocked = [];
   for (const def of candidates) {
     if (working.unlockedRooms.includes(def.id)) continue;
-    if (!firstUnlocked(def, metrics)) break;
+    if (!firstUnlocked(def, metrics)) continue;
     const pos = placeNext(working);
     working = {
       ...working,
@@ -7875,7 +7875,7 @@ function renderBlock(svgPath, label) {
 function withoutMarkers(block) {
   return block.split("\n").filter((line) => line.trim() !== MARKER_START && line.trim() !== MARKER_END).join("\n");
 }
-function updateReadme(old, block) {
+function updateReadme(old, block, position = "bottom") {
   const content = withoutMarkers(block);
   const start = old.indexOf(MARKER_START);
   const end = old.indexOf(MARKER_END);
@@ -7884,6 +7884,17 @@ ${content}
 ${MARKER_END}`;
   if (start !== -1 && end !== -1 && end > start) {
     return old.slice(0, start) + rebuilt + old.slice(end + MARKER_END.length);
+  }
+  if (position === "top") {
+    const lines = old.split("\n");
+    let lastHeading = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith("#")) lastHeading = i;
+    }
+    if (lastHeading !== -1) {
+      lines.splice(lastHeading + 1, 0, "", rebuilt);
+      return lines.join("\n");
+    }
   }
   const sep = old.endsWith("\n") ? old.endsWith("\n\n") ? "" : "\n" : "\n\n";
   return old + sep + rebuilt + "\n";
@@ -7944,10 +7955,9 @@ async function run(env, fetchFn) {
   } catch (err) {
     console.error(`pushquest: cannot sync from origin, using local tree: ${err instanceof Error ? err.message : err}`);
   }
-  const cfg = loadConfig(
-    env.INPUT_CONFIG_PATH ?? (0, import_node_path.join)(workspace, "pushquest.yml"),
-    inputsFromEnv(env)
-  );
+  const inputs = inputsFromEnv(env);
+  const configPath = inputs["config-path"] ?? env.INPUT_CONFIG_PATH ?? (0, import_node_path.join)(workspace, "pushquest.yml");
+  const cfg = loadConfig(configPath, inputs);
   const now = /* @__PURE__ */ new Date();
   const today = now.toISOString().slice(0, 10);
   const login = (env.GITHUB_REPOSITORY ?? "").split("/")[0];
@@ -8009,7 +8019,7 @@ async function run(env, fetchFn) {
   const oldSvg = (0, import_node_fs3.existsSync)(svgPath) ? (0, import_node_fs3.readFileSync)(svgPath, "utf8") : "";
   const label = defs.get(state.unlockedRooms.at(-1) ?? "")?.title ?? "Pushquest";
   const block = renderBlock(`pushquest.svg?v=${hash}`, `Pushquest \u2014 ultima camera: ${label}`);
-  const newReadme = updateReadme(oldReadme, block);
+  const newReadme = updateReadme(oldReadme, block, cfg.blockPosition);
   const changed = [];
   if (newReadme !== oldReadme) {
     (0, import_node_fs3.writeFileSync)(readmePath, newReadme);
