@@ -1,5 +1,5 @@
 import type { QuestState } from "./state.js";
-import type { RoomDef } from "./catalog.js";
+import type { RoomDef, Milestone } from "./catalog.js";
 import { CATALOG } from "./catalog.js";
 import { DEFAULT_PALETTE, spriteRects, type Palette } from "./sprites.js";
 
@@ -8,9 +8,35 @@ const VIEW_H = 320;
 const CELL = 40;
 const ROOM = 28;
 const DIM_AFTER_DAYS = 5;
+const PANEL_W = 246;
+const PANEL_H = 92;
+const BAR_W = 120;
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+const KIND_LABEL: Record<Milestone["kind"], string> = {
+  totalContributions: "contributi",
+  peakStreak: "streak",
+  languages: "linguaggi",
+};
+
+function nextTargets(defs: Map<string, RoomDef>, state: QuestState): { kind: Milestone["kind"]; current: number; next: number }[] {
+  const current: Record<Milestone["kind"], number> = {
+    totalContributions: state.totalContributions,
+    peakStreak: state.peakStreak,
+    languages: state.languages.length,
+  };
+  const next: Partial<Record<Milestone["kind"], number>> = {};
+  for (const def of defs.values()) {
+    const { kind, threshold } = def.milestone;
+    if (threshold <= current[kind]) continue;
+    if (next[kind] === undefined || threshold < next[kind]!) next[kind] = threshold;
+  }
+  return (Object.keys(KIND_LABEL) as Milestone["kind"][])
+    .filter((k) => next[k] !== undefined)
+    .map((k) => ({ kind: k, current: current[k], next: next[k]! }));
 }
 
 export function renderMapSvg(
@@ -20,7 +46,8 @@ export function renderMapSvg(
   today: string,
   palette: Palette = DEFAULT_PALETTE,
 ): string {
-  const last = state.map.find((r) => r.id === state.unlockedRooms.at(-1)) ?? state.map[0] ?? { x: 0, y: 0 };
+  const lastId = state.unlockedRooms.at(-1);
+  const last = state.map.find((r) => r.id === lastId) ?? state.map[0] ?? { x: 0, y: 0 };
   const camX = last.x;
   const camY = last.y;
 
@@ -37,11 +64,13 @@ export function renderMapSvg(
     const def = defs.get(room.id);
     const sx = VIEW_W / 2 + (room.x - camX) - ROOM / 2;
     const sy = VIEW_H / 2 + (room.y - camY) - ROOM / 2;
+    const isNew = room.id === lastId;
     rooms.push(
-      `<g id="room-${esc(room.id)}" transform="translate(${sx},${sy})">` +
+      `<g id="room-${esc(room.id)}"${isNew ? ' data-new="true"' : ""} transform="translate(${sx},${sy})">` +
         `<rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/>` +
         `<circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` +
         spriteRects(def?.sprite ?? "chest", 6, 6) +
+        (isNew ? `<rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>` : "") +
         `</g>`,
     );
   }
@@ -92,7 +121,37 @@ export function renderMapSvg(
     ? `${pct}% del dungeon esplorato`
     : `camere aperte: ${state.unlockedRooms.length}`;
   const dim = daysSince === undefined || daysSince >= DIM_AFTER_DAYS;
-  const dimLabel = daysSince === undefined ? "il dungeon attende il primo passo" : `il tempo passa... ${daysSince} giorni dall'ultimo contributo`;
+  const torch = dim
+    ? daysSince === undefined
+      ? "torce: spente — il dungeon attende il primo passo"
+      : `torce: basse — ${daysSince} giorni dall'ultimo contributo`
+    : "torce: accese";
+
+  const lastTitle = lastId ? defs.get(lastId)?.title : undefined;
+  const targets = nextTargets(defs, state);
+  const panelLines: string[] = [];
+  let py = 22;
+  if (lastTitle) {
+    panelLines.push(
+      `<text x="12" y="${py}" font-family="monospace" font-size="11" fill="${palette.accent}">📍 ultima camera: ${esc(lastTitle)}</text>`,
+    );
+    py += 18;
+  }
+  for (const t of targets.slice(0, 3)) {
+    const ratio = Math.min(t.current / t.next, 1);
+    const label = `${KIND_LABEL[t.kind]} ${t.current}/${t.next}`;
+    panelLines.push(
+      `<text x="12" y="${py}" font-family="monospace" font-size="10" fill="${palette.lock}">${esc(label)}</text>` +
+        `<rect x="${12 + 132}" y="${py - 8}" width="${BAR_W}" height="7" fill="${palette.fog}"/>` +
+        `<rect x="${12 + 132}" y="${py - 8}" width="${Math.round(BAR_W * ratio)}" height="7" fill="${palette.accent}"/>`,
+    );
+    py += 18;
+  }
+  const panelH = panelLines.length > 0 ? Math.max(PANEL_H, py + 4) : 0;
+  const panel =
+    panelLines.length > 0
+      ? `<g data-panel="true"><rect x="8" y="8" width="${PANEL_W}" height="${panelH}" rx="6" fill="#141021" opacity="0.85"/>${panelLines.join("")}</g>`
+      : "";
 
   const body = fog.join("") + locked.join("") + rooms.join("");
   const scene = dim
@@ -101,10 +160,12 @@ export function renderMapSvg(
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges">` +
+    `<style>@keyframes pqPulse{0%,100%{opacity:1}50%{opacity:0.35}}</style>` +
     `<rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` +
     scene +
+    panel +
     `<text x="${VIEW_W - 12}" y="${VIEW_H - 12}" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text>` +
-    (dim ? `<text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(dimLabel)}</text>` : "") +
+    `<text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(torch)}</text>` +
     `</svg>`
   );
 }

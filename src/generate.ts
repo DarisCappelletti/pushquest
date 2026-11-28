@@ -35,8 +35,26 @@ export function roomSeed(state: QuestState): number {
 const LAST_CATALOG: Record<string, number> = { totalContributions: 1000, peakStreak: 100, languages: 10 };
 const ROUNDING: Record<string, number> = { totalContributions: 100, peakStreak: 10, languages: 2 };
 
-const PLACES = ["Cripta", "Sotterraneo", "Santuario", "Sala", "Grotta", "Torre", "Cunicolo", "Sagrato"];
-const EPITHETS = ["dimenticata", "ardente", "profonda", "nascosta", "silente", "antica", "oscura", "luminosa"];
+export const PLACES: { name: string; gender: "m" | "f" }[] = [
+  { name: "Cripta", gender: "f" },
+  { name: "Sotterraneo", gender: "m" },
+  { name: "Santuario", gender: "m" },
+  { name: "Sala", gender: "f" },
+  { name: "Grotta", gender: "f" },
+  { name: "Torre", gender: "f" },
+  { name: "Cunicolo", gender: "m" },
+  { name: "Sagrato", gender: "m" },
+];
+export const EPITHETS: { m: string; f: string }[] = [
+  { m: "dimenticato", f: "dimenticata" },
+  { m: "ardente", f: "ardente" },
+  { m: "profondo", f: "profonda" },
+  { m: "nascosto", f: "nascosta" },
+  { m: "silente", f: "silente" },
+  { m: "antico", f: "antica" },
+  { m: "oscuro", f: "oscura" },
+  { m: "luminoso", f: "luminosa" },
+];
 const SPRITES = ["chest", "flame", "gem", "key", "book", "crown"];
 
 function roundUpTo(value: number, step: number): number {
@@ -57,7 +75,7 @@ export function proceduralRooms(count: number, seed: number): RoomDef[] {
     const epithet = EPITHETS[Math.floor(rand() * EPITHETS.length)];
     rooms.push({
       id: `proc-${seed}-${i}`,
-      title: `${place} ${epithet}`,
+      title: `${place.name} ${epithet[place.gender]}`,
       sprite: SPRITES[i % SPRITES.length],
       milestone: { kind, threshold },
     });

@@ -57,6 +57,28 @@ describe("renderMapSvg", () => {
     expect(beyond).toContain("camere aperte: 9");
   });
 
+  it("shows a progress panel with the last room and next milestones", () => {
+    const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
+    expect(svg).toContain("ultima camera");
+    expect(svg).toContain("Stanza del tesoro");
+    expect(svg).toContain("contributi 120/500");
+    expect(svg).toContain("streak 3/30");
+    expect(svg).toContain("linguaggi 1/5");
+  });
+
+  it("marks the newest room with a pulse animation", () => {
+    const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
+    expect(svg).toContain('data-new="true"');
+    expect(svg).toContain("pqPulse");
+  });
+
+  it("reports the torch state explicitly", () => {
+    const lit = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
+    expect(lit).toContain("torce: accese");
+    const dim = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 7, "2026-11-28");
+    expect(dim).toContain("torce: basse");
+  });
+
   it("hashes content stably", () => {
     const svg = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
     expect(svgContentHash(svg)).toBe(svgContentHash(svg));

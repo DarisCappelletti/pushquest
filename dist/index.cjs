@@ -7678,8 +7678,26 @@ function roomSeed(state) {
 }
 var LAST_CATALOG = { totalContributions: 1e3, peakStreak: 100, languages: 10 };
 var ROUNDING = { totalContributions: 100, peakStreak: 10, languages: 2 };
-var PLACES = ["Cripta", "Sotterraneo", "Santuario", "Sala", "Grotta", "Torre", "Cunicolo", "Sagrato"];
-var EPITHETS = ["dimenticata", "ardente", "profonda", "nascosta", "silente", "antica", "oscura", "luminosa"];
+var PLACES = [
+  { name: "Cripta", gender: "f" },
+  { name: "Sotterraneo", gender: "m" },
+  { name: "Santuario", gender: "m" },
+  { name: "Sala", gender: "f" },
+  { name: "Grotta", gender: "f" },
+  { name: "Torre", gender: "f" },
+  { name: "Cunicolo", gender: "m" },
+  { name: "Sagrato", gender: "m" }
+];
+var EPITHETS = [
+  { m: "dimenticato", f: "dimenticata" },
+  { m: "ardente", f: "ardente" },
+  { m: "profondo", f: "profonda" },
+  { m: "nascosto", f: "nascosta" },
+  { m: "silente", f: "silente" },
+  { m: "antico", f: "antica" },
+  { m: "oscuro", f: "oscura" },
+  { m: "luminoso", f: "luminosa" }
+];
 var SPRITES = ["chest", "flame", "gem", "key", "book", "crown"];
 function roundUpTo(value, step) {
   return Math.ceil(value / step) * step;
@@ -7698,7 +7716,7 @@ function proceduralRooms(count, seed) {
     const epithet = EPITHETS[Math.floor(rand() * EPITHETS.length)];
     rooms.push({
       id: `proc-${seed}-${i}`,
-      title: `${place} ${epithet}`,
+      title: `${place.name} ${epithet[place.gender]}`,
       sprite: SPRITES[i % SPRITES.length],
       milestone: { kind, threshold }
     });
@@ -7790,11 +7808,34 @@ var VIEW_H = 320;
 var CELL2 = 40;
 var ROOM = 28;
 var DIM_AFTER_DAYS = 5;
+var PANEL_W = 246;
+var PANEL_H = 92;
+var BAR_W = 120;
 function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+var KIND_LABEL = {
+  totalContributions: "contributi",
+  peakStreak: "streak",
+  languages: "linguaggi"
+};
+function nextTargets(defs, state) {
+  const current = {
+    totalContributions: state.totalContributions,
+    peakStreak: state.peakStreak,
+    languages: state.languages.length
+  };
+  const next = {};
+  for (const def of defs.values()) {
+    const { kind, threshold } = def.milestone;
+    if (threshold <= current[kind]) continue;
+    if (next[kind] === void 0 || threshold < next[kind]) next[kind] = threshold;
+  }
+  return Object.keys(KIND_LABEL).filter((k) => next[k] !== void 0).map((k) => ({ kind: k, current: current[k], next: next[k] }));
+}
 function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) {
-  const last = state.map.find((r) => r.id === state.unlockedRooms.at(-1)) ?? state.map[0] ?? { x: 0, y: 0 };
+  const lastId = state.unlockedRooms.at(-1);
+  const last = state.map.find((r) => r.id === lastId) ?? state.map[0] ?? { x: 0, y: 0 };
   const camX = last.x;
   const camY = last.y;
   const rooms = [];
@@ -7809,8 +7850,9 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
     const def = defs.get(room.id);
     const sx = VIEW_W / 2 + (room.x - camX) - ROOM / 2;
     const sy = VIEW_H / 2 + (room.y - camY) - ROOM / 2;
+    const isNew = room.id === lastId;
     rooms.push(
-      `<g id="room-${esc(room.id)}" transform="translate(${sx},${sy})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/><circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` + spriteRects(def?.sprite ?? "chest", 6, 6) + `</g>`
+      `<g id="room-${esc(room.id)}"${isNew ? ' data-new="true"' : ""} transform="translate(${sx},${sy})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/><circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` + spriteRects(def?.sprite ?? "chest", 6, 6) + (isNew ? `<rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>` : "") + `</g>`
     );
   }
   const taken = new Set(state.map.map((r) => `${r.x},${r.y}`));
@@ -7847,10 +7889,30 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
   const pct = Math.round(state.unlockedRooms.length / CATALOG.length * 100);
   const status = inCatalog ? `${pct}% del dungeon esplorato` : `camere aperte: ${state.unlockedRooms.length}`;
   const dim = daysSince === void 0 || daysSince >= DIM_AFTER_DAYS;
-  const dimLabel = daysSince === void 0 ? "il dungeon attende il primo passo" : `il tempo passa... ${daysSince} giorni dall'ultimo contributo`;
+  const torch = dim ? daysSince === void 0 ? "torce: spente \u2014 il dungeon attende il primo passo" : `torce: basse \u2014 ${daysSince} giorni dall'ultimo contributo` : "torce: accese";
+  const lastTitle = lastId ? defs.get(lastId)?.title : void 0;
+  const targets = nextTargets(defs, state);
+  const panelLines = [];
+  let py = 22;
+  if (lastTitle) {
+    panelLines.push(
+      `<text x="12" y="${py}" font-family="monospace" font-size="11" fill="${palette.accent}">\u{1F4CD} ultima camera: ${esc(lastTitle)}</text>`
+    );
+    py += 18;
+  }
+  for (const t of targets.slice(0, 3)) {
+    const ratio = Math.min(t.current / t.next, 1);
+    const label = `${KIND_LABEL[t.kind]} ${t.current}/${t.next}`;
+    panelLines.push(
+      `<text x="12" y="${py}" font-family="monospace" font-size="10" fill="${palette.lock}">${esc(label)}</text><rect x="${12 + 132}" y="${py - 8}" width="${BAR_W}" height="7" fill="${palette.fog}"/><rect x="${12 + 132}" y="${py - 8}" width="${Math.round(BAR_W * ratio)}" height="7" fill="${palette.accent}"/>`
+    );
+    py += 18;
+  }
+  const panelH = panelLines.length > 0 ? Math.max(PANEL_H, py + 4) : 0;
+  const panel = panelLines.length > 0 ? `<g data-panel="true"><rect x="8" y="8" width="${PANEL_W}" height="${panelH}" rx="6" fill="#141021" opacity="0.85"/>${panelLines.join("")}</g>` : "";
   const body = fog.join("") + locked.join("") + rooms.join("");
   const scene = dim ? `<g data-dim="true">${body}<rect x="0" y="0" width="${VIEW_W}" height="${VIEW_H}" fill="${palette.dim}" opacity="0.55"/></g>` : body;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges"><rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` + scene + `<text x="${VIEW_W - 12}" y="${VIEW_H - 12}" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text>` + (dim ? `<text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(dimLabel)}</text>` : "") + `</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges"><style>@keyframes pqPulse{0%,100%{opacity:1}50%{opacity:0.35}}</style><rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` + scene + panel + `<text x="${VIEW_W - 12}" y="${VIEW_H - 12}" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text><text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(torch)}</text></svg>`;
 }
 function svgContentHash(svg) {
   let h = 2166136261;
