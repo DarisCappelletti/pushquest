@@ -7678,6 +7678,10 @@ function roomSeed(state) {
 }
 var LAST_CATALOG = { totalContributions: 1e3, peakStreak: 100, languages: 10 };
 var ROUNDING = { totalContributions: 100, peakStreak: 10, languages: 2 };
+function forecastThreshold(kind, knownMax) {
+  if (knownMax <= 0) return LAST_CATALOG[kind];
+  return roundUpTo(Math.ceil(knownMax * 1.1), ROUNDING[kind]);
+}
 var PLACES = [
   { name: "Cripta", gender: "f" },
   { name: "Sotterraneo", gender: "m" },
@@ -7826,12 +7830,18 @@ function nextTargets(defs, state) {
     languages: state.languages.length
   };
   const next = {};
+  const knownMax = {};
   for (const def of defs.values()) {
     const { kind, threshold } = def.milestone;
+    knownMax[kind] = Math.max(knownMax[kind] ?? 0, threshold);
     if (threshold <= current[kind]) continue;
     if (next[kind] === void 0 || threshold < next[kind]) next[kind] = threshold;
   }
-  return Object.keys(KIND_LABEL).filter((k) => next[k] !== void 0).map((k) => ({ kind: k, current: current[k], next: next[k] }));
+  return Object.keys(KIND_LABEL).map((k) => ({
+    kind: k,
+    current: current[k],
+    next: next[k] ?? forecastThreshold(k, knownMax[k] ?? 0)
+  }));
 }
 function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) {
   const lastId = state.unlockedRooms.at(-1);

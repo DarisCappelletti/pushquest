@@ -35,6 +35,11 @@ export function roomSeed(state: QuestState): number {
 const LAST_CATALOG: Record<string, number> = { totalContributions: 1000, peakStreak: 100, languages: 10 };
 const ROUNDING: Record<string, number> = { totalContributions: 100, peakStreak: 10, languages: 2 };
 
+export function forecastThreshold(kind: Milestone["kind"], knownMax: number): number {
+  if (knownMax <= 0) return LAST_CATALOG[kind];
+  return roundUpTo(Math.ceil(knownMax * 1.1), ROUNDING[kind]);
+}
+
 export const PLACES: { name: string; gender: "m" | "f" }[] = [
   { name: "Cripta", gender: "f" },
   { name: "Sotterraneo", gender: "m" },

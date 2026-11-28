@@ -66,6 +66,15 @@ describe("renderMapSvg", () => {
     expect(svg).toContain("linguaggi 1/5");
   });
 
+  it("forecasts the next milestone when an axis has no unmet threshold left", () => {
+    const s = state(["ingresso", "tesoro"], simpleMap);
+    const seasoned: QuestState = { ...s, totalContributions: 5000, peakStreak: 300, languages: ["TS"] };
+    const svg = renderMapSvg(seasoned, defs, 0, "2026-11-28");
+    expect(svg).toMatch(/contributi 5000\/[0-9]+/);
+    expect(svg).toMatch(/streak 300\/[0-9]+/);
+    expect(svg).toContain("linguaggi 1/5");
+  });
+
   it("marks the newest room with a pulse animation", () => {
     const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
     expect(svg).toContain('data-new="true"');

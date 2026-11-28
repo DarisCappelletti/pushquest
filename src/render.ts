@@ -1,6 +1,7 @@
 import type { QuestState } from "./state.js";
 import type { RoomDef, Milestone } from "./catalog.js";
 import { CATALOG } from "./catalog.js";
+import { forecastThreshold } from "./generate.js";
 import { DEFAULT_PALETTE, spriteRects, type Palette } from "./sprites.js";
 
 const VIEW_W = 640;
@@ -29,14 +30,18 @@ function nextTargets(defs: Map<string, RoomDef>, state: QuestState): { kind: Mil
     languages: state.languages.length,
   };
   const next: Partial<Record<Milestone["kind"], number>> = {};
+  const knownMax: Partial<Record<Milestone["kind"], number>> = {};
   for (const def of defs.values()) {
     const { kind, threshold } = def.milestone;
+    knownMax[kind] = Math.max(knownMax[kind] ?? 0, threshold);
     if (threshold <= current[kind]) continue;
     if (next[kind] === undefined || threshold < next[kind]!) next[kind] = threshold;
   }
-  return (Object.keys(KIND_LABEL) as Milestone["kind"][])
-    .filter((k) => next[k] !== undefined)
-    .map((k) => ({ kind: k, current: current[k], next: next[k]! }));
+  return (Object.keys(KIND_LABEL) as Milestone["kind"][]).map((k) => ({
+    kind: k,
+    current: current[k],
+    next: next[k] ?? forecastThreshold(k, knownMax[k] ?? 0),
+  }));
 }
 
 export function renderMapSvg(
