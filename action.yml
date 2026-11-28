@@ -1,0 +1,17 @@
+name: 'Pushquest'
+description: 'A pixel-art dungeon that grows in your GitHub profile README as you hit contribution milestones.'
+inputs:
+  token:
+    description: 'GitHub token with contents:write access to this repository.'
+    required: false
+    default: ${{ github.token }}
+  config-path:
+    description: 'Optional path to a pushquest.yml config file.'
+    required: false
+    default: 'pushquest.yml'
+runs:
+  using: 'node20'
+  main: 'dist/index.cjs'
+branding:
+  icon: 'map'
+  color: 'purple'
