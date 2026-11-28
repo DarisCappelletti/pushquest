@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { renderMapSvg, svgContentHash } from "../src/render.js";
+import { CATALOG } from "../src/catalog.js";
+import type { QuestState } from "../src/state.js";
+
+const defs = new Map(CATALOG.map((r) => [r.id, r]));
+
+const state = (unlocked: string[], map: QuestState["map"]): QuestState => ({
+  version: 1,
+  startedAt: "2026-11-01",
+  totalContributions: 120,
+  peakStreak: 3,
+  languages: ["TypeScript"],
+  languagesUpdatedAt: "2026-11-27",
+  unlockedRooms: unlocked,
+  map,
+});
+
+const simpleMap = [
+  { id: "ingresso", x: 0, y: 0 },
+  { id: "tesoro", x: 40, y: 0 },
+];
+
+describe("renderMapSvg", () => {
+  it("renders a fixed-size viewBox no matter how many rooms exist", () => {
+    const svg = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
+    expect(svg).toContain('viewBox="0 0 640 320"');
+    const big = renderMapSvg(state(CATALOG.map((r) => r.id), CATALOG.map((r, i) => ({ id: r.id, x: i * 40, y: 0 }))), defs, 0, "2026-11-28");
+    expect(big).toContain('viewBox="0 0 640 320"');
+  });
+
+  it("draws unlocked rooms, locks the frontier, fogs the rest", () => {
+    const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
+    expect(svg).toContain("room-tesoro");
+    expect(svg).toContain("locked-room");
+    expect(svg).toContain("fog");
+  });
+
+  it("dims the scene after 5 days without contributions", () => {
+    const lit = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
+    const dim = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 5, "2026-11-28");
+    expect(lit).not.toContain('data-dim="true"');
+    expect(dim).toContain('data-dim="true"');
+    const never = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, undefined, "2026-11-28");
+    expect(never).toContain('data-dim="true"');
+  });
+
+  it("shows a percentage in catalog phase and a room count after", () => {
+    const catalog = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
+    expect(catalog).toContain("esplorato");
+    const beyond = renderMapSvg(
+      state([...CATALOG.map((r) => r.id), "proc-1"], CATALOG.map((r, i) => ({ id: r.id, x: i * 40, y: 0 }))),
+      defs,
+      0,
+      "2026-11-28",
+    );
+    expect(beyond).toContain("camere aperte: 9");
+  });
+
+  it("hashes content stably", () => {
+    const svg = renderMapSvg(state(["ingresso"], [{ id: "ingresso", x: 0, y: 0 }]), defs, 0, "2026-11-28");
+    expect(svgContentHash(svg)).toBe(svgContentHash(svg));
+    expect(svgContentHash(svg)).toMatch(/^[0-9a-f]{8}$/);
+  });
+});
