@@ -37,3 +37,28 @@ export function spriteRects(kind: string, ox: number, oy: number, fill?: string)
     .map(([x, y, w, h]) => `<rect x="${ox + x}" y="${oy + y}" width="${w}" height="${h}" fill="${color}"/>`)
     .join("");
 }
+
+const ITEM_NAMES: Record<SpriteKind, string> = {
+  door: "porta",
+  chest: "forziere",
+  flame: "fiamma",
+  gem: "gemma",
+  key: "chiave",
+  book: "libro",
+  crown: "corona",
+};
+
+export function itemName(kind: string): string {
+  return ITEM_NAMES[(kind as SpriteKind) in ITEM_NAMES ? (kind as SpriteKind) : "chest"];
+}
+
+export const PLAYER_COLOR = "#7ee787";
+
+export function playerRects(ox: number, oy: number): string {
+  return (
+    `<rect x="${ox + 2}" y="${oy}" width="4" height="3" fill="${PLAYER_COLOR}"/>` +
+    `<rect x="${ox + 1}" y="${oy + 3}" width="6" height="4" fill="${PLAYER_COLOR}"/>` +
+    `<rect x="${ox + 1}" y="${oy + 7}" width="2" height="3" fill="${PLAYER_COLOR}"/>` +
+    `<rect x="${ox + 5}" y="${oy + 7}" width="2" height="3" fill="${PLAYER_COLOR}"/>`
+  );
+}

@@ -80,6 +80,16 @@ describe("renderMapSvg", () => {
     expect(streakNext).toBeGreaterThan(300);
   });
 
+  it("marks the player standing on the newest room", () => {
+    const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
+    expect((svg.match(/id="player"/g) ?? []).length).toBe(1);
+    expect(svg).toContain(">tu</text>");
+    const tesoroGroup = svg.split('<g id="room-').find((g) => g.startsWith("tesoro")) ?? "";
+    const ingressoGroup = svg.split('<g id="room-').find((g) => g.startsWith("ingresso")) ?? "";
+    expect(tesoroGroup).toContain('id="player"');
+    expect(ingressoGroup).not.toContain('id="player"');
+  });
+
   it("renders the backpack with items grouped by kind", () => {
     const withProc = new Map(defs);
     withProc.set("proc-1", { id: "proc-1", title: "Grotta profonda", sprite: "chest", milestone: { kind: "totalContributions", threshold: 5000 } });
@@ -92,6 +102,8 @@ describe("renderMapSvg", () => {
     const svg = renderMapSvg(rich, withProc, 0, "2026-11-28");
     expect(svg).toContain("Zaino");
     expect(svg).toContain("×2");
+    expect(svg).toContain("forziere ×2");
+    expect(svg).toContain("porta ×1");
     expect(svg).toContain("×1");
   });
 

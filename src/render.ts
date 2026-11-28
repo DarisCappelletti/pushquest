@@ -2,7 +2,7 @@ import type { QuestState } from "./state.js";
 import type { RoomDef, Milestone } from "./catalog.js";
 import { CATALOG } from "./catalog.js";
 import { forecastThreshold } from "./generate.js";
-import { DEFAULT_PALETTE, spriteRects, type Palette } from "./sprites.js";
+import { DEFAULT_PALETTE, spriteRects, playerRects, PLAYER_COLOR, itemName, type Palette } from "./sprites.js";
 
 const VIEW_W = 640;
 const VIEW_H = 320;
@@ -75,7 +75,10 @@ export function renderMapSvg(
         `<rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/>` +
         `<circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` +
         spriteRects(def?.sprite ?? "chest", 6, 6) +
-        (isNew ? `<rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>` : "") +
+        (isNew
+          ? `<g id="player">${playerRects(10, 15)}<text x="14" y="37" text-anchor="middle" font-size="8" fill="${PLAYER_COLOR}">tu</text></g>` +
+            `<rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>`
+          : "") +
         `</g>`,
     );
   }
@@ -165,15 +168,15 @@ export function renderMapSvg(
   }
   const bag = [...bagCounts.entries()].map(([sprite, count]) => ({ sprite, count }));
   let by = 36;
+  const bagW = 116;
   const bagRows: string[] = [];
   for (const entry of bag) {
     bagRows.push(
-      spriteRects(entry.sprite, VIEW_W - 74 + 2, by - 13) +
-        `<text x="${VIEW_W - 14}" y="${by}" text-anchor="end" font-family="monospace" font-size="10" fill="${palette.lock}">×${entry.count}</text>`,
+      spriteRects(entry.sprite, VIEW_W - bagW + 4, by - 13) +
+        `<text x="${VIEW_W - 12}" y="${by}" text-anchor="end" font-family="monospace" font-size="10" fill="${palette.lock}">${esc(itemName(entry.sprite))} ×${entry.count}</text>`,
     );
     by += 18;
   }
-  const bagW = 74;
   const bagH = bag.length > 0 ? 30 + bag.length * 18 : 0;
   const bagPanel =
     bag.length > 0

@@ -7408,6 +7408,22 @@ function spriteRects(kind, ox, oy, fill) {
   const color = fill ?? drawing.fill;
   return drawing.rects.map(([x, y, w, h]) => `<rect x="${ox + x}" y="${oy + y}" width="${w}" height="${h}" fill="${color}"/>`).join("");
 }
+var ITEM_NAMES = {
+  door: "porta",
+  chest: "forziere",
+  flame: "fiamma",
+  gem: "gemma",
+  key: "chiave",
+  book: "libro",
+  crown: "corona"
+};
+function itemName(kind) {
+  return ITEM_NAMES[kind in ITEM_NAMES ? kind : "chest"];
+}
+var PLAYER_COLOR = "#7ee787";
+function playerRects(ox, oy) {
+  return `<rect x="${ox + 2}" y="${oy}" width="4" height="3" fill="${PLAYER_COLOR}"/><rect x="${ox + 1}" y="${oy + 3}" width="6" height="4" fill="${PLAYER_COLOR}"/><rect x="${ox + 1}" y="${oy + 7}" width="2" height="3" fill="${PLAYER_COLOR}"/><rect x="${ox + 5}" y="${oy + 7}" width="2" height="3" fill="${PLAYER_COLOR}"/>`;
+}
 
 // src/config.ts
 function defaultConfig() {
@@ -7862,7 +7878,7 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
     const sy = VIEW_H / 2 + (room.y - camY) - ROOM / 2;
     const isNew = room.id === lastId;
     rooms.push(
-      `<g id="room-${esc(room.id)}"${isNew ? ' data-new="true"' : ""} transform="translate(${sx},${sy})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/><circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` + spriteRects(def?.sprite ?? "chest", 6, 6) + (isNew ? `<rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>` : "") + `</g>`
+      `<g id="room-${esc(room.id)}"${isNew ? ' data-new="true"' : ""} transform="translate(${sx},${sy})"><rect width="${ROOM}" height="${ROOM}" fill="${palette.floor}" stroke="${palette.accent}" stroke-width="2"/><circle cx="${ROOM / 2}" cy="${ROOM / 2}" r="10" fill="${palette.accent}" opacity="0.15"/>` + spriteRects(def?.sprite ?? "chest", 6, 6) + (isNew ? `<g id="player">${playerRects(10, 15)}<text x="14" y="37" text-anchor="middle" font-size="8" fill="${PLAYER_COLOR}">tu</text></g><rect width="${ROOM}" height="${ROOM}" fill="none" stroke="${palette.accent}" stroke-width="2.5" style="animation:pqPulse 2.2s ease-in-out infinite"/>` : "") + `</g>`
     );
   }
   const taken = new Set(state.map.map((r) => `${r.x},${r.y}`));
@@ -7927,14 +7943,14 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
   }
   const bag = [...bagCounts.entries()].map(([sprite, count]) => ({ sprite, count }));
   let by = 36;
+  const bagW = 116;
   const bagRows = [];
   for (const entry of bag) {
     bagRows.push(
-      spriteRects(entry.sprite, VIEW_W - 74 + 2, by - 13) + `<text x="${VIEW_W - 14}" y="${by}" text-anchor="end" font-family="monospace" font-size="10" fill="${palette.lock}">\xD7${entry.count}</text>`
+      spriteRects(entry.sprite, VIEW_W - bagW + 4, by - 13) + `<text x="${VIEW_W - 12}" y="${by}" text-anchor="end" font-family="monospace" font-size="10" fill="${palette.lock}">${esc(itemName(entry.sprite))} \xD7${entry.count}</text>`
     );
     by += 18;
   }
-  const bagW = 74;
   const bagH = bag.length > 0 ? 30 + bag.length * 18 : 0;
   const bagPanel = bag.length > 0 ? `<g data-bag="true"><rect x="${VIEW_W - 8 - bagW}" y="8" width="${bagW}" height="${bagH}" rx="6" fill="#141021" opacity="0.85"/><text x="${VIEW_W - 8 - bagW / 2}" y="24" text-anchor="middle" font-family="monospace" font-size="11" fill="${palette.accent}">Zaino</text>` + bagRows.join("") + `</g>` : "";
   const body = fog.join("") + locked.join("") + rooms.join("");
