@@ -35,6 +35,19 @@ describe("needsRefresh", () => {
 });
 
 describe("fetchLanguages", () => {
+  it("sends the repo cap as a GraphQL Int, not a string", async () => {
+    const bodies: unknown[] = [];
+    const get = (async (_url: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return { ok: true, json: async () => graphqlBody(["TypeScript"]) } as Response;
+    }) as typeof fetch;
+    await fetchLanguages("t", "user", state([], null), "2026-11-28", get);
+    const variables = (bodies[0] as { variables: { login: unknown; max: unknown } }).variables;
+    expect(typeof variables.max).toBe("number");
+    expect(variables.max).toBe(100);
+    expect(typeof variables.login).toBe("string");
+  });
+
   it("queries GraphQL when there is no cache", async () => {
     let calls = 0;
     const get = (async () => {

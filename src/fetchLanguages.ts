@@ -26,7 +26,7 @@ interface ReposResponse {
   errors?: { message: string }[];
 }
 
-function buildQuery(login: string): { query: string; variables: Record<string, string> } {
+function buildQuery(login: string): { query: string; variables: Record<string, string | number> } {
   return {
     query: `query($login: String!, $max: Int!) {
   user(login: $login) {
@@ -40,7 +40,7 @@ function buildQuery(login: string): { query: string; variables: Record<string, s
     }
   }
 }`,
-    variables: { login, max: String(MAX_REPOS) },
+    variables: { login, max: MAX_REPOS },
   };
 }
 
