@@ -7920,9 +7920,26 @@ function renderMapSvg(state, defs, daysSince, today, palette = DEFAULT_PALETTE) 
   }
   const panelH = panelLines.length > 0 ? Math.max(PANEL_H, py + 4) : 0;
   const panel = panelLines.length > 0 ? `<g data-panel="true"><rect x="8" y="8" width="${PANEL_W}" height="${panelH}" rx="6" fill="#141021" opacity="0.85"/>${panelLines.join("")}</g>` : "";
+  const bagCounts = /* @__PURE__ */ new Map();
+  for (const id of state.unlockedRooms) {
+    const sprite = defs.get(id)?.sprite ?? "chest";
+    bagCounts.set(sprite, (bagCounts.get(sprite) ?? 0) + 1);
+  }
+  const bag = [...bagCounts.entries()].map(([sprite, count]) => ({ sprite, count }));
+  let by = 36;
+  const bagRows = [];
+  for (const entry of bag) {
+    bagRows.push(
+      spriteRects(entry.sprite, VIEW_W - 74 + 2, by - 13) + `<text x="${VIEW_W - 14}" y="${by}" text-anchor="end" font-family="monospace" font-size="10" fill="${palette.lock}">\xD7${entry.count}</text>`
+    );
+    by += 18;
+  }
+  const bagW = 74;
+  const bagH = bag.length > 0 ? 30 + bag.length * 18 : 0;
+  const bagPanel = bag.length > 0 ? `<g data-bag="true"><rect x="${VIEW_W - 8 - bagW}" y="8" width="${bagW}" height="${bagH}" rx="6" fill="#141021" opacity="0.85"/><text x="${VIEW_W - 8 - bagW / 2}" y="24" text-anchor="middle" font-family="monospace" font-size="11" fill="${palette.accent}">Zaino</text>` + bagRows.join("") + `</g>` : "";
   const body = fog.join("") + locked.join("") + rooms.join("");
   const scene = dim ? `<g data-dim="true">${body}<rect x="0" y="0" width="${VIEW_W}" height="${VIEW_H}" fill="${palette.dim}" opacity="0.55"/></g>` : body;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges"><style>@keyframes pqPulse{0%,100%{opacity:1}50%{opacity:0.35}}</style><rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` + scene + panel + `<text x="${VIEW_W - 12}" y="${VIEW_H - 12}" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text><text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(torch)}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${VIEW_W}" height="${VIEW_H}" shape-rendering="crispEdges"><style>@keyframes pqPulse{0%,100%{opacity:1}50%{opacity:0.35}}</style><rect width="${VIEW_W}" height="${VIEW_H}" fill="${palette.background}"/>` + scene + panel + bagPanel + `<text x="${VIEW_W - 12}" y="${VIEW_H - 12}" text-anchor="end" font-family="monospace" font-size="13" fill="${palette.accent}">${esc(status)}</text><text x="12" y="${VIEW_H - 12}" font-family="monospace" font-size="11" fill="${palette.lock}">${esc(torch)}</text></svg>`;
 }
 function svgContentHash(svg) {
   let h = 2166136261;

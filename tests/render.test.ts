@@ -75,6 +75,21 @@ describe("renderMapSvg", () => {
     expect(svg).toContain("linguaggi 1/5");
   });
 
+  it("renders the backpack with items grouped by kind", () => {
+    const withProc = new Map(defs);
+    withProc.set("proc-1", { id: "proc-1", title: "Grotta profonda", sprite: "chest", milestone: { kind: "totalContributions", threshold: 5000 } });
+    const rich: QuestState = {
+      ...state(["ingresso", "tesoro", "proc-1"], [
+        ...simpleMap,
+        { id: "proc-1", x: 80, y: 0 },
+      ]),
+    };
+    const svg = renderMapSvg(rich, withProc, 0, "2026-11-28");
+    expect(svg).toContain("Zaino");
+    expect(svg).toContain("×2");
+    expect(svg).toContain("×1");
+  });
+
   it("marks the newest room with a pulse animation", () => {
     const svg = renderMapSvg(state(["ingresso", "tesoro"], simpleMap), defs, 0, "2026-11-28");
     expect(svg).toContain('data-new="true"');
