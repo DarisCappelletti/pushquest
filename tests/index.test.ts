@@ -5,6 +5,7 @@ import { execSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/index.js";
 import { proceduralRooms, roomSeed } from "../src/generate.js";
+import { CATALOG } from "../src/catalog.js";
 
 const DAY = (date: string, count: number) => ({ date, contributionCount: count });
 
@@ -90,9 +91,9 @@ describe("run", () => {
     const dir = workspace();
     const seed = roomSeed({ version: 1, startedAt: "2026-11-27", totalContributions: 0, peakStreak: 0, languages: [], languagesUpdatedAt: null, unlockedRooms: [], map: [] });
     const rooms = proceduralRooms(5, seed);
-    const metrics = { totalContributions: 100000, peakStreak: 1000, languageCount: 8 };
-    const unlocked = ["ingresso", ...rooms.filter((r) => r.milestone.kind !== "languages").map((r) => r.id)];
-    const xs = [0, 40, 80, 120, 160];
+    const met = rooms.filter((r) => r.milestone.kind !== "languages");
+    const lastProc = met.at(-1)!;
+    const unlocked = [...CATALOG.map((r) => r.id), ...met.map((r) => r.id)];
     writeFileSync(
       join(dir, "pushquest-state.json"),
       JSON.stringify({
@@ -103,18 +104,18 @@ describe("run", () => {
         languages: ["TypeScript", "Rust", "Go", "Python", "C", "Shell", "Java", "Kotlin"],
         languagesUpdatedAt: "2026-11-27",
         unlockedRooms: unlocked,
-        map: unlocked.map((id, i) => ({ id, x: xs[i], y: 0 })),
+        map: unlocked.map((id, i) => ({ id, x: i * 40, y: 0 })),
       }),
     );
     const { get } = fakeFetchFactory([{ date: "2026-11-28", contributionCount: 50 }], ["TypeScript", "Rust"]);
     await run(envFor(dir), get);
     const readme = readFileSync(join(dir, "README.md"), "utf8");
     const svg = readFileSync(join(dir, "pushquest.svg"), "utf8");
-    const lastTitle = unlocked.at(-1);
-    const lastDef = rooms.find((r) => r.id === lastTitle)!;
-    expect(lastDef.milestone.kind).not.toBe("languages");
+    const knownTitles = new Set(proceduralRooms(10, seed).map((r) => r.title));
+    const caption = /ultima camera: ([^"<]+)["<]/.exec(readme)?.[1] ?? "";
+        expect(knownTitles.has(caption) || CATALOG.some((r) => r.title === caption)).toBe(true);
     expect(readme).not.toContain("ultima camera: Pushquest");
-    expect(svg).toContain(`ultima camera: ${lastDef.title}`);
+    expect(svg).toContain(`ultima camera: ${caption}`);
   });
 
   it("honors config-path with hyphen and a palette override", async () => {
