@@ -8001,13 +8001,12 @@ function svgContentHash(svg) {
 // src/readme.ts
 var MARKER_START = "<!-- pushquest:start -->";
 var MARKER_END = "<!-- pushquest:end -->";
-function renderBlock(svgPath, label) {
-  return [
-    MARKER_START,
-    `<p><img src="${svgPath}" alt="${label}" /></p>`,
-    `<p><em>${label}</em></p>`,
-    MARKER_END
-  ].join("\n");
+function renderBlock(svgPath, label, repoUrl) {
+  const img = `<img src="${svgPath}" alt="${label}" />`;
+  const imgLine = repoUrl ? `<p><a href="${repoUrl}">${img}</a></p>` : `<p>${img}</p>`;
+  const repoLine = repoUrl ? `
+<p><a href="${repoUrl}">\u{1F517} ${repoUrl.replace(/^https:\/\//, "")}</a></p>` : "";
+  return [MARKER_START, imgLine, `<p><em>${label}</em></p>${repoLine}`, MARKER_END].join("\n");
 }
 function withoutMarkers(block) {
   return block.split("\n").filter((line) => line.trim() !== MARKER_START && line.trim() !== MARKER_END).join("\n");
@@ -8155,7 +8154,8 @@ async function run(env, fetchFn) {
   const oldReadme = (0, import_node_fs3.readFileSync)(readmePath, "utf8");
   const oldSvg = (0, import_node_fs3.existsSync)(svgPath) ? (0, import_node_fs3.readFileSync)(svgPath, "utf8") : "";
   const label = defs.get(state.unlockedRooms.at(-1) ?? "")?.title ?? "Pushquest";
-  const block = renderBlock(`pushquest.svg?v=${hash}`, `Pushquest \u2014 ultima camera: ${label}`);
+  const repoUrl = inputs["repo-url"] ?? (env.GITHUB_ACTION_REPOSITORY ? `https://github.com/${env.GITHUB_ACTION_REPOSITORY}` : void 0);
+  const block = renderBlock(`pushquest.svg?v=${hash}`, `Pushquest \u2014 ultima camera: ${label}`, repoUrl);
   const newReadme = updateReadme(oldReadme, block, cfg.blockPosition);
   const changed = [];
   if (newReadme !== oldReadme) {

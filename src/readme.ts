@@ -1,13 +1,11 @@
 export const MARKER_START = "<!-- pushquest:start -->";
 export const MARKER_END = "<!-- pushquest:end -->";
 
-export function renderBlock(svgPath: string, label: string): string {
-  return [
-    MARKER_START,
-    `<p><img src="${svgPath}" alt="${label}" /></p>`,
-    `<p><em>${label}</em></p>`,
-    MARKER_END,
-  ].join("\n");
+export function renderBlock(svgPath: string, label: string, repoUrl?: string): string {
+  const img = `<img src="${svgPath}" alt="${label}" />`;
+  const imgLine = repoUrl ? `<p><a href="${repoUrl}">${img}</a></p>` : `<p>${img}</p>`;
+  const repoLine = repoUrl ? `\n<p><a href="${repoUrl}">🔗 ${repoUrl.replace(/^https:\/\//, "")}</a></p>` : "";
+  return [MARKER_START, imgLine, `<p><em>${label}</em></p>${repoLine}`, MARKER_END].join("\n");
 }
 
 function withoutMarkers(block: string): string {

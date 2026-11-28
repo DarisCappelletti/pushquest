@@ -9,6 +9,9 @@ inputs:
     description: 'Optional path to a pushquest.yml config file.'
     required: false
     default: 'pushquest.yml'
+  repo-url:
+    description: 'Optional URL linked from the card; defaults to the repository the action runs from.'
+    required: false
 runs:
   using: 'node20'
   main: 'dist/index.cjs'

@@ -34,3 +34,16 @@ describe("updateReadme", () => {
     expect(twice).toBe(once);
   });
 });
+
+describe("renderBlock", () => {
+  it("links the card to the repository when a repo url is given", () => {
+    const block = renderBlock("pushquest.svg?v=abc", "Pushquest", "https://github.com/octo/pushquest");
+    expect(block).toContain('<a href="https://github.com/octo/pushquest"><img');
+    expect(block).toContain('>🔗 github.com/octo/pushquest</a>');
+  });
+
+  it("stays plain without a repo url", () => {
+    const block = renderBlock("pushquest.svg?v=abc", "Pushquest");
+    expect(block).not.toContain("<a ");
+  });
+});

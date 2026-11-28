@@ -115,7 +115,10 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
   const oldReadme = readFileSync(readmePath, "utf8");
   const oldSvg = existsSync(svgPath) ? readFileSync(svgPath, "utf8") : "";
   const label = defs.get(state.unlockedRooms.at(-1) ?? "")?.title ?? "Pushquest";
-  const block = renderBlock(`pushquest.svg?v=${hash}`, `Pushquest — ultima camera: ${label}`);
+  const repoUrl =
+    inputs["repo-url"] ??
+    (env.GITHUB_ACTION_REPOSITORY ? `https://github.com/${env.GITHUB_ACTION_REPOSITORY}` : undefined);
+  const block = renderBlock(`pushquest.svg?v=${hash}`, `Pushquest — ultima camera: ${label}`, repoUrl);
 
   const newReadme = updateReadme(oldReadme, block, cfg.blockPosition);
 

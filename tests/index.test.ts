@@ -66,6 +66,7 @@ const envFor = (dir: string): NodeJS.ProcessEnv => ({
   GITHUB_WORKSPACE: dir,
   INPUT_TOKEN: "t",
   GITHUB_REPOSITORY: "octo/octo",
+  GITHUB_ACTION_REPOSITORY: "octo/pushquest",
   GITHUB_ACTOR: "octo",
 });
 
@@ -85,6 +86,7 @@ describe("run", () => {
     const readme = readFileSync(join(dir, "README.md"), "utf8");
     expect(readme).toContain("pushquest:start");
     expect(readme).toContain("pushquest.svg");
+    expect(readme).toContain("github.com/octo/pushquest");
   });
 
   it("knows the title of procedural rooms unlocked past skipped ones", async () => {
