@@ -23,6 +23,15 @@ export function seedFrom(state: QuestState): number {
   return h >>> 0;
 }
 
+export function roomSeed(state: QuestState): number {
+  let h = 2166136261;
+  for (let i = 0; i < state.startedAt.length; i++) {
+    h ^= state.startedAt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 const LAST_CATALOG: Record<string, number> = { totalContributions: 1000, peakStreak: 100, languages: 10 };
 const ROUNDING: Record<string, number> = { totalContributions: 100, peakStreak: 10, languages: 2 };
 
@@ -54,10 +63,4 @@ export function proceduralRooms(count: number, seed: number): RoomDef[] {
     });
   }
   return rooms;
-}
-
-export function proceduralOverflow(unlockedCount: number, seed: number): RoomDef[] {
-  const beyond = Math.max(unlockedCount - CATALOG.length, 0);
-  if (beyond === 0) return [];
-  return proceduralRooms(beyond + 5, seed);
 }
