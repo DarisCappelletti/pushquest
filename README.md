@@ -5,6 +5,23 @@ in fog and grows as you hit milestones — 100 contributions, a 30-day streak,
 new languages used — room by room, like a video game. It never gets smaller:
 stop committing and the torches dim until you come back.
 
+## The map
+
+Three moments of the same adventure, rendered by the engine the Action uses
+(`npm run gallery` regenerates them):
+
+**Beginning** — the fog lifts after your first steps:
+
+![beginning of the dungeon](docs/previews/beginning.svg)
+
+**Deep in the dungeon** — trophies, the opening log and the next door:
+
+![deep dungeon](docs/previews/deep-dungeon.svg)
+
+**Dark days** — after 12 silent days the torches dim, the rooms stay yours:
+
+![dark days](docs/previews/dark-days.svg)
+
 ## Install
 
 1. **Profile repository**: make a public repo named exactly
@@ -71,5 +88,6 @@ block position (`top`/`bottom`).
 npm install
 npm test        # vitest
 npm run build   # esbuild → dist/index.cjs (committed, the Action runs it)
+npm run gallery # regenerate docs/previews/*.svg (the README cards)
 npm run typecheck
 ```

@@ -9,7 +9,8 @@
   "scripts": {
     "test": "vitest run",
     "build": "esbuild src/main.ts --bundle --format=cjs --platform=node --target=node20 --outfile=dist/index.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gallery": "esbuild scripts/gallery-main.ts --bundle --format=cjs --platform=node --target=node20 --outfile=dist/gallery.cjs && node dist/gallery.cjs"
   },
   "dependencies": {
     "yaml": "^2.7.0"
